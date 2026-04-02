@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Copy iTec — Recibo & Controle de Produção</title>
+
+  <!-- Dark UI (tela) + White PDF (gerado) -->
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --panel:#101826;
+      --panel2:#0f1724;
+      --text:#e6edf3;
+      --muted:#9aa7b3;
+      --line:#243247;
+      --accent:#4da3ff;
+      --good:#2ecc71;
+      --warn:#f1c40f;
+      --bad:#ff5c5c;
+      --shadow: 0 12px 40px rgba(0,0,0,.45);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background:radial-gradient(1200px 700px at 20% 0%, #0f1a2b 0%, var(--bg) 55%);
+      color:var(--text);
+    }
+    a{color:var(--accent); text-decoration:none}
+    a:hover{text-decoration:underline}
+    .wrap{
+      max-width:1100px;
+      margin:28px auto;
+      padding:0 16px 28px;
+    }
+    .topbar{
+      display:flex;
+      gap:14px;
+      align-items:flex-start;
+      justify-content:space-between;
+      margin-bottom:16px;
+    }
+    .title{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .title h1{
+      font-size:18px; margin:0; letter-spacing:.2px;
+      font-family:var(--mono);
+    }
+    .title p{margin:0; color:var(--muted); font-size:13px}
+    .badge{
+      display:inline-flex; gap:8px; align-items:center;
+      font-family:var(--mono);
+      font-size:12px;
+      padding:8px 10px;
+      background:rgba(77,163,255,.10);
+      border:1px solid rgba(77,163,255,.25);
+      border-radius:999px;
+      color:var(--text);
+      box-shadow: var(--shadow);
+      white-space:nowrap;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:16px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr}
+    }
+
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card header{
+      padding:14px 14px 12px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      background:rgba(0,0,0,.12);
+    }
+    .card header .h{
+      font-family:var(--mono);
+      font-size:13px;
+      color:var(--muted);
+      letter-spacing:.2px;
+    }
+    .card .content{padding:14px}
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width: 640px){
+      .row{grid-template-columns:1fr}
+    }
+    label{
+      display:flex; flex-direction:column; gap:6px;
+      font-size:12px;
+      color:var(--muted);
+      font-family:var(--mono);
+    }
+    input, select, textarea{
+      width:100%;
+      padding:10px 11px;
+      border-radius:12px;
+      background:rgba(0,0,0,.22);
+      border:1px solid rgba(255,255,255,.10);
+      color:var(--text);
+      outline:none;
+      font-family:var(--sans);
+      font-size:14px;
+    }
+    textarea{min-height:92px; resize:vertical}
+    input::placeholder, textarea::placeholder{color:rgba(154,167,179,.65)}
+    input:focus, select:focus, textarea:focus{
+      border-color: rgba(77,163,255,.55);
+      box-shadow: 0 0 0 4px rgba(77,163,255,.12);
+    }
+
+    .help{
+      margin-top:8px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.45;
+    }
+
+    .logoBox{
+      display:flex; gap:12px; align-items:center;
+    }
+    .logoPreview{
+      width:82px; height:82px;
+      border-radius:16px;
+      background:rgba(255,255,255,.04);
+      border:1px dashed rgba(255,255,255,.18);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden;
+    }
+    .logoPreview img{width:100%; height:100%; object-fit:contain}
+    .miniBtns{
+      display:flex; flex-wrap:wrap; gap:10px;
+    }
+    .btn{
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.20);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-family:var(--mono);
+      font-size:12px;
+      letter-spacing:.2px;
+      transition:transform .05s ease, border-color .15s ease, background .15s ease;
+      user-select:none;
+    }
+    .btn:hover{border-color: rgba(77,163,255,.45)}
+    .btn:active{transform: translateY(1px)}
+    .btn.primary{
+      background:rgba(77,163,255,.16);
+      border-color: rgba(77,163,255,.45);
+    }
+    .btn.good{
+      background:rgba(46,204,113,.14);
+      border-color: rgba(46,204,113,.35);
+    }
+    .btn.bad{
+      background:rgba(255,92,92,.12);
+      border-color: rgba(255,92,92,.35);
+    }
+
+    .kpis{
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:10px;
+      margin-top:12px;
+    }
+    .kpi{
+      padding:12px 12px;
+      border-radius:14px;
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.06);
+    }
+    .kpi .t{
+      font-size:11px;
+      color:var(--muted);
+      font-family:var(--mono);
+    }
+    .kpi .v{
+      margin-top:6px;
+      font-size:16px;
+      font-family:var(--mono);
+      letter-spacing:.2px;
+    }
+    .kpi .v.good{color:var(--good)}
+    .kpi .v.warn{color:var(--warn)}
+    .kpi .v.bad{color:var(--bad)}
+
+    .productPreview{
+      width:100%;
+      height:220px;
+      border-radius:16px;
+      background:rgba(255,255,255,.03);
+      border:1px dashed rgba(255,255,255,.18);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden;
+    }
+    .productPreview img{width:100%; height:100%; object-fit:contain}
+
+    .divider{height:1px; background:rgba(255,255,255,.06); margin:14px 0}
+
+    /* PDF / recibo branco (renderizado e baixado) */
+    #receiptWhite{
+      position:fixed;
+      left:-99999px;
+      top:0;
+      width:794px; /* approx A4 @ 96dpi */
+      background:#fff;
+      color:#111;
+      font-family: Arial, Helvetica, sans-serif;
+      padding:28px 28px 24px;
+    }
+    #receiptWhite .rHead{
+      display:flex; align-items:flex-start; justify-content:space-between; gap:14px;
+      border-bottom:1px solid #e9e9e9;
+      padding-bottom:14px;
+      margin-bottom:14px;
+    }
+    #receiptWhite .rBrand{display:flex; gap:12px; align-items:center}
+    #receiptWhite .rLogo{
+      width:74px; height:74px;
+      border:1px solid #eee;
+      border-radius:12px;
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden;
+      background:#fafafa;
+    }
+    #receiptWhite .rLogo img{width:100%; height:100%; object-fit:contain}
+    #receiptWhite .rTitle{
+      font-size:16px; font-weight:700; margin:0;
+    }
+    #receiptWhite .rMeta{
+      font-size:12px; color:#333; line-height:1.35;
+    }
+    #receiptWhite .rInfo{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px 18px;
+      font-size:13px;
+      margin:12px 0 8px;
+    }
+    #receiptWhite .rInfo .lbl{color:#666; font-size:11px; text-transform:uppercase; letter-spacing:.06em}
+    #receiptWhite .rInfo .val{font-weight:600}
+    #receiptWhite .rBlock{
+      border:1px solid #eee;
+      border-radius:12px;
+      padding:14px;
+      margin-top:12px;
+    }
+    #receiptWhite .rBlock h3{
+      margin:0 0 10px;
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      color:#444;
+    }
+    #receiptWhite .rTable{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+    #receiptWhite .rTable td{
+      padding:8px 0;
+      border-bottom:1px dashed #eee;
+      vertical-align:top;
+    }
+    #receiptWhite .rTable td:nth-child(1){color:#666; width:44%}
+    #receiptWhite .rTable td:nth-child(2){font-weight:600}
+    #receiptWhite .rTable tr:last-child td{border-bottom:none}
+    #receiptWhite .rFoot{
+      margin-top:12px;
+      font-size:11px;
+      color:#666;
+      line-height:1.35;
+      display:flex; justify-content:space-between; gap:14px;
+      align-items:flex-end;
+    }
+    #receiptWhite .rProductImg{
+      margin-top:12px;
+      width:100%;
+      height:220px;
+      border:1px solid #eee;
+      border-radius:12px;
+      overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+      background:#fafafa;
+    }
+    #receiptWhite .rProductImg img{width:100%; height:100%; object-fit:contain}
+    #receiptWhite .pill{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      background:#f3f6ff;
+      border:1px solid #dfe8ff;
+      font-size:11px;
+      font-weight:700;
+      color:#1f3b75;
+      white-space:nowrap;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">
+        <h1>recibo_controle_producao.html</h1>
+        <p>Interface escura (controle interno) + PDF branco (cliente). Salva localmente no navegador.</p>
+      </div>
+      <div class="badge" id="nowBadge">⏱️ —</div>
+    </div>
+
+    <div class="grid">
+      <!-- ESQUERDA: DADOS / FORM -->
+      <section class="card">
+        <header>
+          <div class="h">DADOS DO PEDIDO</div>
+          <div class="miniBtns">
+            <button class="btn" id="btnSave">Salvar (local)</button>
+            <button class="btn bad" id="btnClear">Limpar</button>
+            <button class="btn primary" id="btnPDF">Gerar PDF branco</button>
+          </div>
+        </header>
+
+        <div class="content">
+          <div class="logoBox">
+            <div class="logoPreview" title="Prévia da sua logo">
+              <img id="logoImg" alt="Logo" />
+            </div>
+            <div style="flex:1">
+              <label>
+                Upload da logo (aparece no cabeçalho e no PDF)
+                <input type="file" id="logoFile" accept="image/*" />
+              </label>
+              <div class="help">Depois de salvar, a logo e os dados ficam guardados no seu navegador (LocalStorage).</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <label>
+              Nº do pedido (interno)
+              <input id="pedidoId" placeholder="Ex.: 2026-0302-001" />
+            </label>
+            <label>
+              Status
+              <select id="status">
+                <option value="Em produção">Em produção</option>
+                <option value="Aguardando pagamento">Aguardando pagamento</option>
+                <option value="Aguardando arte/aprovação">Aguardando arte/aprovação</option>
+                <option value="Pronto para retirada">Pronto para retirada</option>
+                <option value="Entregue/Finalizado">Entregue/Finalizado</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <label>
+              Cliente
+              <input id="cliente" placeholder="Nome do cliente" />
+            </label>
+            <label>
+              WhatsApp do cliente
+              <input id="clienteZap" placeholder="(DDD) 9xxxx-xxxx" />
+            </label>
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <label>
+              Produto
+              <input id="produto" placeholder="Ex.: Banner lona 440g" />
+            </label>
+            <label>
+              Quantidade
+              <input id="qtd" type="number" min="1" step="1" placeholder="Ex.: 2" />
+            </label>
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <label>
+              Valor total (R$)
+              <input id="valorTotal" inputmode="decimal" placeholder="Ex.: 120,00" />
+            </label>
+            <label>
+              Valor pago (R$)
+              <input id="valorPago" inputmode="decimal" placeholder="Ex.: 60,00" />
+            </label>
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <label>
+              Valor restante (auto)
+              <input id="valorRestante" disabled />
+            </label>
+            <label>
+              Data (auto)
+              <input id="data" disabled />
+            </label>
+          </div>
+
+          <label style="margin-top:12px">
+            Observações internas / detalhes de produção
+            <textarea id="obs" placeholder="Ex.: acabamento, material, prazos, arte aprovada, etc."></textarea>
+          </label>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <label>
+              Upload da imagem do produto (opcional)
+              <input type="file" id="prodFile" accept="image/*" />
+            </label>
+            <div>
+              <div class="productPreview" title="Prévia da imagem do produto">
+                <img id="prodImg" alt="Imagem do produto" />
+              </div>
+              <div class="help">Essa imagem também entra no PDF branco (se você quiser enviar pro cliente).</div>
+            </div>
+          </div>
+
+          <div class="kpis" aria-label="Indicadores">
+            <div class="kpi">
+              <div class="t">TOTAL</div>
+              <div class="v" id="kpiTotal">R$ 0,00</div>
+            </div>
+            <div class="kpi">
+              <div class="t">PAGO</div>
+              <div class="v" id="kpiPago">R$ 0,00</div>
+            </div>
+            <div class="kpi">
+              <div class="t">RESTANTE</div>
+              <div class="v" id="kpiRestante">R$ 0,00</div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- DIREITA: CONFIG FIXA DA EMPRESA -->
+      <aside class="card">
+        <header>
+          <div class="h">CABEÇALHO DO RECIBO (DADOS DA EMPRESA)</div>
+          <button class="btn good" id="btnSaveEmpresa">Salvar dados da empresa</button>
+        </header>
+        <div class="content">
+          <div class="row">
+            <label>
+              Nome/Marca
+              <input id="empresaNome" placeholder="Copy iTec – Gráfica" />
+            </label>
+            <label>
+              WhatsApp (empresa)
+              <input id="empresaZap" placeholder="(84) 99672-8655" />
+            </label>
+          </div>
+
+          <label style="margin-top:12px">
+            Endereço
+            <input id="empresaEndereco" placeholder="Av. Me. Teresa de Calcutá, 10B - Nova Parnamirim, Parnamirim/RN, CEP 59151-180" />
+          </label>
+
+          <div class="row" style="margin-top:12px">
+            <label>
+              Chave Pix
+              <input id="empresaPix" placeholder="(84) 99672-8655 — Kalel Cruz" />
+            </label>
+            <label>
+              Site
+              <input id="empresaSite" placeholder="https://www.copyitecgrafica.com.br" />
+            </label>
+          </div>
+
+          <div class="help">
+            Como usar:
+            <ol style="margin:8px 0 0 18px; padding:0; color:var(--muted); line-height:1.5">
+              <li>Suba a <b>logo</b> 1x e salve.</li>
+              <li>Preencha um pedido e clique <b>Gerar PDF branco</b>.</li>
+              <li>O pedido fica salvo no seu navegador quando você clica em <b>Salvar</b>.</li>
+            </ol>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- CONTAINER BRANCO PARA GERAR PDF -->
+  <div id="receiptWhite" aria-hidden="true">
+    <div class="rHead">
+      <div class="rBrand">
+        <div class="rLogo"><img id="rLogoImg" alt="Logo" /></div>
+        <div>
+          <p class="rTitle" id="rEmpresaNome">—</p>
+          <div class="rMeta" id="rEmpresaMeta">—</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="pill">RECIBO / COMPROVANTE</div>
+        <div class="rMeta" style="margin-top:8px">
+          <div><b>Pedido:</b> <span id="rPedidoId">—</span></div>
+          <div><b>Data:</b> <span id="rData">—</span></div>
+          <div><b>Status:</b> <span id="rStatus">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rInfo">
+      <div>
+        <div class="lbl">Cliente</div>
+        <div class="val" id="rCliente">—</div>
+      </div>
+      <div>
+        <div class="lbl">WhatsApp</div>
+        <div class="val" id="rClienteZap">—</div>
+      </div>
+      <div>
+        <div class="lbl">Produto</div>
+        <div class="val" id="rProduto">—</div>
+      </div>
+      <div>
+        <div class="lbl">Quantidade</div>
+        <div class="val" id="rQtd">—</div>
+      </div>
+    </div>
+
+    <div class="rBlock">
+      <h3>Valores</h3>
+      <table class="rTable">
+        <tr><td>Valor total</td><td id="rTotal">—</td></tr>
+        <tr><td>Valor pago</td><td id="rPago">—</td></tr>
+        <tr><td>Valor restante</td><td id="rRestante">—</td></tr>
+      </table>
+    </div>
+
+    <div class="rBlock">
+      <h3>Observações</h3>
+      <div style="font-size:13px; color:#222; line-height:1.5" id="rObs">—</div>
+    </div>
+
+    <div class="rProductImg" id="rProductImgWrap" style="display:none">
+      <img id="rProdImg" alt="Imagem do produto" />
+    </div>
+
+    <div class="rFoot">
+      <div>
+        <div><b>Endereço:</b> <span id="rEndereco">—</span></div>
+        <div><b>WhatsApp:</b> <span id="rZap">—</span> • <b>Pix:</b> <span id="rPix">—</span></div>
+        <div><b>Site:</b> <span id="rSite">—</span></div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:700">Obrigado!</div>
+        <div>Qualquer dúvida, chama no WhatsApp.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- libs (CDN). Se você quiser offline 100%, eu posso te mandar uma versão sem CDN. -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function brlToNumber(str){
+      if(!str) return 0;
+      const clean = String(str).trim()
+        .replace(/\\s/g,'')
+        .replace(/[R$]/g,'')
+        .replace(/\\./g,'')
+        .replace(',', '.');
+      const n = Number(clean);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function numberToBRL(n){
+      try{
+        return n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+      }catch{
+        const fixed = (Math.round((n + Number.EPSILON)*100)/100).toFixed(2);
+        return 'R$ ' + fixed.replace('.',',');
+      }
+    }
+
+    function setNow(){
+      const d = new Date();
+      const pad = (x)=> String(x).padStart(2,'0');
+      const dt = `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      $('nowBadge').textContent = '🗓️ ' + dt;
+      $('data').value = dt;
+    }
+
+    function calc(){
+      const total = brlToNumber($('valorTotal').value);
+      const pago  = brlToNumber($('valorPago').value);
+      const restante = Math.max(0, total - pago);
+
+      $('valorRestante').value = numberToBRL(restante);
+
+      $('kpiTotal').textContent = numberToBRL(total);
+      $('kpiPago').textContent = numberToBRL(pago);
+      $('kpiRestante').textContent = numberToBRL(restante);
+
+      $('kpiRestante').classList.remove('good','warn','bad');
+      if(restante === 0 && total > 0) $('kpiRestante').classList.add('good');
+      else if(restante > 0 && pago > 0) $('kpiRestante').classList.add('warn');
+      else if(restante > 0 && pago === 0) $('kpiRestante').classList.add('bad');
+    }
+
+    function readFileAsDataURL(file){
+      return new Promise((resolve, reject)=>{
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = reject;
+        fr.readAsDataURL(file);
+      });
+    }
+
+    const LS = {
+      empresa: 'copyitec_recibo_empresa_v1',
+      pedido:  'copyitec_recibo_pedido_v1',
+      logo:    'copyitec_recibo_logo_v1',
+      prodimg: 'copyitec_recibo_prodimg_v1'
+    };
+
+    function loadEmpresaDefaults(){
+      $('empresaNome').value = 'Copy iTec – Gráfica';
+      $('empresaEndereco').value = 'Av. Me. Teresa de Calcutá, 10B - Nova Parnamirim, Parnamirim/RN, CEP 59151-180';
+      $('empresaZap').value = '(84) 99672-8655';
+      $('empresaPix').value = '(84) 99672-8655 — Kalel Cruz';
+      $('empresaSite').value = 'https://www.copyitecgrafica.com.br';
+    }
+
+    function saveEmpresa(){
+      const data = {
+        empresaNome: $('empresaNome').value,
+        empresaEndereco: $('empresaEndereco').value,
+        empresaZap: $('empresaZap').value,
+        empresaPix: $('empresaPix').value,
+        empresaSite: $('empresaSite').value,
+      };
+      localStorage.setItem(LS.empresa, JSON.stringify(data));
+      toast('✅ Dados da empresa salvos.');
+    }
+
+    function loadEmpresa(){
+      const raw = localStorage.getItem(LS.empresa);
+      if(!raw){
+        loadEmpresaDefaults();
+        return;
+      }
+      try{
+        const d = JSON.parse(raw);
+        $('empresaNome').value = d.empresaNome || '';
+        $('empresaEndereco').value = d.empresaEndereco || '';
+        $('empresaZap').value = d.empresaZap || '';
+        $('empresaPix').value = d.empresaPix || '';
+        $('empresaSite').value = d.empresaSite || '';
+      }catch{
+        loadEmpresaDefaults();
+      }
+    }
+
+    function savePedido(){
+      const data = {
+        pedidoId: $('pedidoId').value,
+        status: $('status').value,
+        cliente: $('cliente').value,
+        clienteZap: $('clienteZap').value,
+        produto: $('produto').value,
+        qtd: $('qtd').value,
+        valorTotal: $('valorTotal').value,
+        valorPago: $('valorPago').value,
+        obs: $('obs').value,
+        data: $('data').value
+      };
+      localStorage.setItem(LS.pedido, JSON.stringify(data));
+      toast('💾 Pedido salvo (local).');
+    }
+
+    function loadPedido(){
+      const raw = localStorage.getItem(LS.pedido);
+      if(!raw) return;
+      try{
+        const d = JSON.parse(raw);
+        $('pedidoId').value = d.pedidoId || '';
+        $('status').value = d.status || 'Em produção';
+        $('cliente').value = d.cliente || '';
+        $('clienteZap').value = d.clienteZap || '';
+        $('produto').value = d.produto || '';
+        $('qtd').value = d.qtd || '';
+        $('valorTotal').value = d.valorTotal || '';
+        $('valorPago').value = d.valorPago || '';
+        $('obs').value = d.obs || '';
+        if(d.data) $('data').value = d.data;
+      }catch{}
+    }
+
+    function clearAll(){
+      $('pedidoId').value = '';
+      $('status').value = 'Em produção';
+      $('cliente').value = '';
+      $('clienteZap').value = '';
+      $('produto').value = '';
+      $('qtd').value = '';
+      $('valorTotal').value = '';
+      $('valorPago').value = '';
+      $('obs').value = '';
+      localStorage.removeItem(LS.pedido);
+      localStorage.removeItem(LS.prodimg);
+      $('prodImg').src = '';
+      toast('🧹 Pedido limpo.');
+      setNow();
+      calc();
+    }
+
+    let toastTimer = null;
+    function toast(msg){
+      let el = document.getElementById('toast');
+      if(!el){
+        el = document.createElement('div');
+        el.id='toast';
+        el.style.position='fixed';
+        el.style.right='18px';
+        el.style.bottom='18px';
+        el.style.padding='12px 14px';
+        el.style.borderRadius='14px';
+        el.style.border='1px solid rgba(255,255,255,.12)';
+        el.style.background='rgba(0,0,0,.55)';
+        el.style.backdropFilter='blur(10px)';
+        el.style.color='var(--text)';
+        el.style.fontFamily='var(--mono)';
+        el.style.fontSize='12px';
+        el.style.boxShadow='var(--shadow)';
+        el.style.zIndex='9999';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.style.opacity='1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>{ el.style.opacity='0'; }, 2200);
+    }
+
+    async function onLogoUpload(file){
+      const dataURL = await readFileAsDataURL(file);
+      $('logoImg').src = dataURL;
+      localStorage.setItem(LS.logo, dataURL);
+      toast('🖼️ Logo carregada.');
+    }
+    function loadLogo(){
+      const dataURL = localStorage.getItem(LS.logo);
+      if(dataURL) $('logoImg').src = dataURL;
+    }
+
+    async function onProdUpload(file){
+      const dataURL = await readFileAsDataURL(file);
+      $('prodImg').src = dataURL;
+      localStorage.setItem(LS.prodimg, dataURL);
+      toast('📦 Imagem do produto carregada.');
+    }
+    function loadProdImg(){
+      const dataURL = localStorage.getItem(LS.prodimg);
+      if(dataURL) $('prodImg').src = dataURL;
+    }
+
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#039;");
+    }
+
+    function fillReceiptWhite(){
+      const empresaNome = $('empresaNome').value || '—';
+      const endereco = $('empresaEndereco').value || '—';
+      const zap = $('empresaZap').value || '—';
+      const pix = $('empresaPix').value || '—';
+      const site = $('empresaSite').value || '—';
+
+      const pedidoId = $('pedidoId').value || '—';
+      const status = $('status').value || '—';
+      const cliente = $('cliente').value || '—';
+      const clienteZap = $('clienteZap').value || '—';
+      const produto = $('produto').value || '—';
+      const qtd = $('qtd').value || '—';
+      const obs = ($('obs').value || '—').replace(/\\n/g,'<br/>');
+
+      const total = numberToBRL(brlToNumber($('valorTotal').value));
+      const pago = numberToBRL(brlToNumber($('valorPago').value));
+      const restante = $('valorRestante').value || '—';
+      const data = $('data').value || '—';
+
+      $('rEmpresaNome').textContent = empresaNome;
+      $('rEmpresaMeta').innerHTML =
+        `<div><b>Endereço:</b> ${escapeHtml(endereco)}</div>
+         <div><b>WhatsApp:</b> ${escapeHtml(zap)} • <b>Pix:</b> ${escapeHtml(pix)}</div>
+         <div><b>Site:</b> ${escapeHtml(site)}</div>`;
+
+      $('rPedidoId').textContent = pedidoId;
+      $('rData').textContent = data;
+      $('rStatus').textContent = status;
+
+      $('rCliente').textContent = cliente;
+      $('rClienteZap').textContent = clienteZap;
+      $('rProduto').textContent = produto;
+      $('rQtd').textContent = qtd;
+
+      $('rTotal').textContent = total;
+      $('rPago').textContent = pago;
+      $('rRestante').textContent = restante;
+
+      $('rObs').innerHTML = obs;
+
+      $('rEndereco').textContent = endereco;
+      $('rZap').textContent = zap;
+      $('rPix').textContent = pix;
+      $('rSite').textContent = site;
+
+      const l = $('logoImg').src;
+      $('rLogoImg').src = l || '';
+
+      const p = $('prodImg').src;
+      if(p){
+        $('rProductImgWrap').style.display = 'flex';
+        $('rProdImg').src = p;
+      }else{
+        $('rProductImgWrap').style.display = 'none';
+        $('rProdImg').src = '';
+      }
+    }
+
+    async function generatePDF(){
+      fillReceiptWhite();
+
+      const node = $('receiptWhite');
+      const canvas = await html2canvas(node, { scale: 2, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/png', 1.0);
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+
+      const imgWidth = pageWidth;
+      const imgHeight = canvas.height * (imgWidth / canvas.width);
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+      heightLeft -= pageHeight;
+
+      while (heightLeft > 4) {
+        position = position - pageHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+        heightLeft -= pageHeight;
+      }
+
+      const safePedido = ($('pedidoId').value || 'pedido').replace(/[^\\w\\-]+/g,'_');
+      pdf.save(`recibo_${safePedido}.pdf`);
+      toast('📄 PDF gerado.');
+    }
+
+    function wire(){
+      ['valorTotal','valorPago'].forEach(id=>{
+        $(id).addEventListener('input', ()=>{ calc(); });
+      });
+
+      $('logoFile').addEventListener('change', async (e)=>{
+        const f = e.target.files && e.target.files[0];
+        if(!f) return;
+        await onLogoUpload(f);
+      });
+
+      $('prodFile').addEventListener('change', async (e)=>{
+        const f = e.target.files && e.target.files[0];
+        if(!f) return;
+        await onProdUpload(f);
+      });
+
+      $('btnSave').addEventListener('click', ()=>{ savePedido(); });
+      $('btnClear').addEventListener('click', ()=>{ clearAll(); });
+      $('btnSaveEmpresa').addEventListener('click', ()=>{ saveEmpresa(); });
+
+      $('btnPDF').addEventListener('click', async ()=>{
+        savePedido();
+        saveEmpresa();
+        await generatePDF();
+      });
+    }
+
+    (function init(){
+      setNow();
+      loadEmpresa();
+      loadLogo();
+      loadPedido();
+      loadProdImg();
+      calc();
+      wire();
+      setInterval(setNow, 60_000);
+    })();
+  </script>
+</body>
+</html>
